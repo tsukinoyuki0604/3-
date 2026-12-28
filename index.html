@@ -36,28 +36,72 @@ select{font:inherit;padding:6px;border:1px solid var(--ink);border-radius:6px;ba
 :root[data-look="modern"] #t{width:fit-content;margin:20px auto 8px;padding:2px 16px;background:#111;border:3px ridge #d8b46a}
 :root[data-look="wa"]{color-scheme:light;--bg:#f7f2e4;--face:#f7f2e4;--ink:#22201c;--h:#b7282e;--m:#1e4e79;--s:#4d6b2f}
 :root[data-look="wa"] body{--a:#1f3a63;--b:#8fa8c8;background-color:var(--a);background-image:radial-gradient(circle at 100% 150%,var(--a) 24%,var(--b) 24% 28%,var(--a) 28% 36%,var(--b) 36% 40%,transparent 40%),radial-gradient(circle at 0 150%,var(--a) 24%,var(--b) 24% 28%,var(--a) 28% 36%,var(--b) 36% 40%,transparent 40%),radial-gradient(circle at 50% 100%,var(--b) 10%,var(--a) 10% 23%,var(--b) 23% 30%,var(--a) 30% 43%,var(--b) 43% 50%,var(--a) 50% 63%,var(--b) 63% 71%,transparent 71%),radial-gradient(circle at 100% 50%,var(--a) 5%,var(--b) 5% 15%,var(--a) 15% 20%,var(--b) 20% 29%,var(--a) 29% 34%,var(--b) 34% 44%,var(--a) 44% 49%,transparent 49%),radial-gradient(circle at 0 50%,var(--a) 5%,var(--b) 5% 15%,var(--a) 15% 20%,var(--b) 20% 29%,var(--a) 29% 34%,var(--b) 34% 44%,var(--a) 44% 49%,transparent 49%);background-size:60px 30px;color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
-:root[data-look="wa"] :is(#t,p){width:fit-content;margin:10px auto;padding:4px 14px;background:var(--face);border:1px solid #b8953b}
+:root[data-look="wa"] :is(#t,p:not(#lookbox)){width:fit-content;margin:10px auto;padding:4px 14px;background:var(--face);border:1px solid #b8953b}
 :root[data-look="wa"] canvas{background:radial-gradient(circle,rgba(183,40,46,.2) 0 27%,transparent 27.5%),repeating-linear-gradient(17deg,transparent 0 6px,rgba(120,100,60,.07) 6px 7px),var(--face);box-shadow:0 0 0 6px #b8953b,0 0 0 16px #1a1210,0 0 0 18px #b8953b,0 16px 36px 14px rgba(0,0,0,.4);margin-top:20px;margin-bottom:28px;width:calc(100% - 36px)}
 :root:is([data-look="wood"],[data-look="wa"]) :is(button,input,select){color:var(--ink);border-color:var(--ink);background:var(--face)}
 :root[data-look="wa"]{--h:#c8321f;--m:#165e83;--s:#a87b0c}
 :root[data-look="wa"] button{background:#9e2318;color:#fff4dc;border:2px solid #c9a23f;border-radius:2px;box-shadow:0 3px 0 #4a0f0a}
 #lookbox{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;margin:0}
 body{padding-top:56px}
+canvas{touch-action:none}
+/* メニューの配置 */
+.bar{display:flex;gap:8px;max-width:520px;margin:12px auto}
+.bar button{flex:1;margin:0;padding:12px 4px}
+.card{max-width:520px;margin:16px auto;padding:12px 16px;box-sizing:border-box;border:1px solid var(--ink);border-radius:14px;background:var(--face);color:var(--ink);text-align:left;text-shadow:none}
+.card summary{font-weight:700;cursor:pointer}
+.grid label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(128,128,128,.35);margin-top:4px}
+.grid[hidden]{display:none}
+.grid small{display:block;opacity:.7}
+#msg{display:block}
+#menu{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:5;text-align:left;text-shadow:none}
+#menu summary,#menu .panel{background:var(--face);color:var(--ink);border:1px solid var(--ink);border-radius:8px}
+#menu summary{display:inline-block;padding:8px 10px;cursor:pointer;list-style:none}
+#menu summary::-webkit-details-marker{display:none}
+#menu .panel{width:min(300px,calc(100vw - 32px));max-height:75vh;overflow:auto;box-sizing:border-box;margin-top:6px;padding:12px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#menu ul{padding-left:1.2em;margin:8px 0 0}
+#menu li{margin-bottom:6px}
+.credit{font-weight:700;margin-bottom:10px}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="3重振り子時計"></canvas>
 <div id="t"></div>
 <p><span class="h">● 時</span>　<span class="m">● 分</span>　<span class="s">● 秒</span></p>
-<p id="opt"><label>本数(1〜100) <input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
-<label>初期角度差(0〜10°) <input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label></p>
-<p id="lookbox"><label>見た目 <select id="look"><option value="">標準</option><option value="wood">木目調</option><option value="modern">機械調</option><option value="wa">和風</option></select></label></p>
-<button id="mode">普通の時計にする</button>
+<div class="bar">
 <button id="b">揺らす</button>
+<button id="mode">普通の時計にする</button>
+<button id="snd">音: オフ</button>
+</div>
+<p>おもりをドラッグして離すと投げられます</p>
+<details id="menu"><summary>☰ メニュー</summary>
+<div class="panel">
+<div class="credit">アイデア　月野ユキ</div>
+<strong>使い方</strong>
+<ul>
+<li><b>時計の読み方</b>：腕の向きが時刻です（短い順に時・分・秒）。</li>
+<li><b>揺らす</b>：3重振り子として動きます。おもりをドラッグして投げることもできます。</li>
+<li><b>本数・初期角度差</b>：少しずつずらした振り子を重ねて、動きの違いを比べられます。</li>
+<li><b>定時</b>：間隔または時刻を 時:分:秒 で指定します。ページを表示している間だけ動きます。</li>
+<li><b>音</b>：アラームを含め、鳴らすには「音」をオンにします。</li>
+<li><b>見た目</b>：右上で変えられます。</li>
+</ul>
+</div>
+</details>
+<p id="lookbox"><label>見た目 <select id="look"><option value="">標準</option><option value="wood">木目調</option><option value="modern">機械調</option><option value="wa">和風</option></select></label></p>
+<details class="card" open><summary>設定</summary>
+<div id="opt" class="grid">
+<label><span>本数<small>1〜100</small></span><input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
+<label><span>初期角度差<small>0または1e-12〜10°</small></span><input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label>
+<label><span>12秒で自動的に戻る</span><input id="auto" type="checkbox" style="width:1.4em;height:1.4em" checked></label>
+<span id="msg" role="alert"></span>
+</div>
+<div class="grid"><label><span>定時の方式</span><select id="when"><option value="interval">間隔（〜おき）</option><option value="at">時刻指定（アラーム）</option></select></label>
+<label><span id="everyName">定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small></span><input id="every" type="text" value="00:00:00" maxlength="8" inputmode="numeric" placeholder="00:00:00" style="width:7em"></label><span id="msg2" role="alert"></span></div>
+</details>
 <script>
 const L=[2/9,3/9,4/9], G=6, TAU=2*Math.PI;
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
-let th=[0,0,0], w=[0,0,0], free=0, last=performance.now(), normal=false, sims=[];
+let th=[0,0,0], w=[0,0,0], free=0, last=performance.now(), normal=false, sims=[], drag=null;
 
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -91,7 +135,7 @@ function freeAcc(q,v){
     for(let j=i+1;j<3;j++)s-=A[i][j]*x[j];
     x[i]=s/A[i][i];
   }
-  return x.map((a,i)=>a-0.03*v[i]); // 弱い減衰
+  return x; // 減衰なし
 }
 
 function rk4(h){
@@ -113,13 +157,17 @@ function control(h,t){
 }
 
 document.getElementById('b').onclick=()=>{
-  free=free>0?0:12;
+  free=free>0?0:shakeTime();
   if(!free){sims.forEach(s=>s.trail=[]); return;}
   // 全振り子に同じ撃力を与え、k本目は時の腕の角度だけ k×差 ずらす
   const kick=[0,1,2].map(()=>(Math.random()-0.5)*8), base=sims[0];
-  const d=readNum('eps',0,10,0.1)*Math.PI/180;
+  const d=readEps()*Math.PI/180;
   sims=sims.map((_,k)=>({th:base.th.map((x,i)=>i?x:x+k*d), w:base.w.map((x,i)=>x+kick[i]), trail:[]}));
 };
+
+// 揺らす時間: 自動なら12秒、手動ならボタンを押すまで
+function shakeTime(){ return document.getElementById('auto').checked?12:Infinity; }
+document.getElementById('auto').onchange=()=>{ if(free>0) free=shakeTime(); };
 
 // 入力値を範囲内に収める(空欄・不正値は既定値)
 function readNum(id,min,max,def){
@@ -127,6 +175,16 @@ function readNum(id,min,max,def){
   const x=Number.isFinite(v)?Math.min(max,Math.max(min,v)):def;
   el.value=x; return x;
 }
+
+// 初期角度差: 0より大きく1e-12未満の値は受け付けず、直前の有効値に戻す
+let lastEps=0.1;
+function readEps(){
+  const el=document.getElementById('eps'), v=Number(el.value), msg=document.getElementById('msg');
+  if(v>0&&v<1e-12){ el.value=lastEps; msg.textContent='1e-12未満は入力できません（0は可）'; return lastEps; }
+  msg.textContent='';
+  return lastEps=readNum('eps',0,10,0.1);
+}
+document.getElementById('eps').onchange=readEps;
 
 function reset(){
   const t=target(); free=0;
@@ -170,16 +228,162 @@ function sakura(x,y,rad){
   ctx.restore();
 }
 
+// ドラッグして投げる
+let dragW=0, dragTime=0;
+function pointer(e){
+  const b=cv.getBoundingClientRect(), size=cv.clientWidth;
+  return [e.clientX-b.left-cv.clientLeft-size/2, e.clientY-b.top-cv.clientTop-size/2];
+}
+function joints(q){ // 中心を原点とした関節の座標(描画と同じ縮尺)
+  const scale=cv.clientWidth*0.46*0.8, p=[[0,0]];
+  for(let i=0;i<3;i++) p.push([p[i][0]+Math.sin(q[i])*L[i]*scale, p[i][1]+Math.cos(q[i])*L[i]*scale]);
+  return p;
+}
+cv.onpointerdown=e=>{
+  if(normal||drag!==null) return;
+  const [x,y]=pointer(e), p=joints(sims[0].th);
+  const dist=[1,2,3].map(i=>Math.hypot(p[i][0]-x,p[i][1]-y)), i=dist.indexOf(Math.min(...dist));
+  if(dist[i]>36) return;
+  drag=i; free=0; dragW=0; dragTime=performance.now();
+  sims=[{th:sims[0].th.slice(), w:[0,0,0], trail:[]}];
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  if(drag===null) return;
+  const [x,y]=pointer(e), s=sims[0], p=joints(s.th);
+  const a=Math.atan2(x-p[drag][0], y-p[drag][1]), now=performance.now();
+  const v=wrap(a-s.th[drag])/Math.max((now-dragTime)/1000,0.008);
+  dragW=0.5*dragW+0.5*Math.max(-20,Math.min(20,v));
+  s.th[drag]=a; dragTime=now;
+};
+cv.onpointerup=cv.onpointercancel=()=>{
+  if(drag===null) return;
+  const base=sims[0], d=readEps()*Math.PI/180;
+  const w0=[0,0,0]; if(performance.now()-dragTime<100) w0[drag]=dragW; // 止めてから離したら初速0
+  const count=Math.round(readNum('count',1,100,4));
+  sims=Array.from({length:count},(_,k)=>({th:base.th.map((x,i)=>i?x:x+k*d), w:w0.slice(), trail:[]}));
+  drag=null; free=shakeTime();
+};
+
+// 音(ブラウザの制限のため、ボタン操作で開始する)
+let audio=null, soundOn=false, osc, amp, lastSec=-1;
+document.getElementById('snd').onclick=e=>{
+  if(!audio){
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    osc=audio.createOscillator(); amp=audio.createGain(); amp.gain.value=0;
+    osc.connect(amp); amp.connect(audio.destination); osc.start();
+  }
+  soundOn=!soundOn; soundOn?audio.resume():audio.suspend();
+  e.target.textContent='音: '+(soundOn?'オン':'オフ');
+};
+document.onvisibilitychange=()=>{ if(audio&&soundOn) document.hidden?audio.suspend():audio.resume(); };
+function beep(type,freq,vol,len){
+  const o=audio.createOscillator(), g=audio.createGain(), now=audio.currentTime;
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,now); g.gain.exponentialRampToValueAtTime(0.001,now+len);
+  o.connect(g); g.connect(audio.destination); o.start(now); o.stop(now+len);
+}
+function sound(d){
+  if(!soundOn) return;
+  const theme=document.documentElement.dataset.look, sec=d.getSeconds();
+  if(sec!==lastSec && free<=0){ // 秒の音(チックとタックを交互に)
+    lastSec=sec;
+    const f=sec%2?900:1200;
+    if(theme==='wood') beep('triangle',f/2,0.25,0.07);
+    else if(theme==='modern') beep('square',f*1.5,0.06,0.03);
+    else beep('sine',f,0.2,0.05);
+  }
+  // 揺れの音: 1本目の先端の速さで高さと大きさを変える(和風は高め)
+  let vx=0, vy=0;
+  sims[0].th.forEach((q,i)=>{ vx+=L[i]*Math.cos(q)*sims[0].w[i]; vy-=L[i]*Math.sin(q)*sims[0].w[i]; });
+  const v=0 /* 連続音は使わない */, now=audio.currentTime;
+  osc.frequency.setTargetAtTime((theme==='wa'?600:200)+Math.min(v*120,1000),now,0.05);
+  amp.gain.setTargetAtTime(Math.min(v*0.015,0.1),now,0.05);
+}
+
+// 定時演出: 0時を基準に指定間隔ごとに揺らす（12秒で戻る）
+const slotKey=d=>d.toDateString()+' '+d.getHours()+':'+d.getMinutes()+':'+d.getSeconds();
+let lastSlot='', everySec=0;
+// "HH:MM:SS" または数字6桁を秒数に変換。不正なら null
+function parseEvery(text){
+  const m=text.trim().replace(/：/g,':').match(/^(\d{2}):?(\d{2}):?(\d{2})$/);
+  if(!m) return null;
+  const [h,mi,s]=m.slice(1).map(Number), total=h*3600+mi*60+s;
+  return mi<60 && s<60 && total<=86400 ? total : null;
+}
+const formatEvery=t=>[t/3600,t/60%60,t%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+// 間隔とアラーム時刻は別々に保持する
+let atSec=null, alarm=false, prevSign=0, lastRing=0;
+const $=id=>document.getElementById(id);
+const isAt=()=>$('when').value==='at';
+$('when').onchange=()=>{
+  const at=isAt();
+  $('everyName').innerHTML=at?'アラーム時刻<small>時:分:秒、空欄でオフ</small>':'定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small>';
+  $('every').value=at?(atSec===null?'':formatEvery(atSec)):formatEvery(everySec);
+  $('msg2').textContent=at&&!soundOn?'音を鳴らすには「音: オフ」を押してオンにしてください':'';
+  alarm=false; lastSlot=slotKey(new Date());
+};
+$('every').onchange=e=>{
+  const text=e.target.value.trim(), v=parseEvery(text), at=isAt();
+  let msg='';
+  if(at&&text==='') atSec=null;
+  else if(v===null||(at&&v>=86400)) msg='00:15:00 の形式（または001500）で正しい時間を入力してください';
+  else if(at) atSec=v;
+  else everySec=v;
+  e.target.value=at?(atSec===null?'':formatEvery(atSec)):formatEvery(everySec);
+  if(!msg&&at&&!soundOn) msg='音を鳴らすには「音: オフ」を押してオンにしてください';
+  $('msg2').textContent=msg;
+  lastSlot=slotKey(new Date()); // 設定した秒には発動しない
+};
+function schedule(d){
+  if(free<=0) alarm=false;
+  const sec=d.getHours()*3600+d.getMinutes()*60+d.getSeconds(), key=slotKey(d), at=isAt();
+  if(key===lastSlot || (at ? sec!==atSec : !everySec||sec%everySec)) return;
+  lastSlot=key;
+  if(drag!==null) return;
+  if(normal){ if(!at) return; $('mode').onclick({target:$('mode')}); }
+  else if(!at && free>0) return;
+  const kick=[0,1,2].map(()=>(Math.random()-0.5)*8), base=sims[0];
+  const diff=readEps()*Math.PI/180;
+  sims=sims.map((_,k)=>({th:base.th.map((x,i)=>i?x:x+k*diff), w:base.w.map((x,i)=>x+kick[i]), trail:[]}));
+  free=at?shakeTime():12; alarm=at;
+  if(!at && soundOn) beep('sine',660,0.3,1.2);
+}
+// 揺れの音: 腕ごとに音域と音色を分け、切り返しと真下(真上)通過で鳴らす。
+// 音程はドレミソラのみ。切り返しは角度、通過は速さで高さが決まる
+const SCALE=[261.63,293.66,329.63,392,440];
+const voices=[{oct:0.5,type:'triangle',vol:0.22,len:0.7,gap:220},{oct:1,type:'sine',vol:0.18,len:0.45,gap:160},{oct:2,type:'sine',vol:0.12,len:0.25,gap:110}]
+  .map(v=>({...v, turn:0, side:0, time:0}));
+function ring(){
+  if(!soundOn||free<=0) return;
+  const s=sims[0], now=performance.now();
+  voices.forEach((o,i)=>{
+    const turn=Math.sign(s.w[i]), side=Math.sign(Math.sin(s.th[i]));
+    const turned=turn!==o.turn, passed=side!==o.side;
+    if((turned||passed) && now-o.time>o.gap){
+      const x=turned?(1-Math.cos(s.th[i]))*4.5:Math.abs(s.w[i]); // 0〜9程度
+      const n=Math.min(9,Math.floor(x));
+      beep(o.type, SCALE[n%5]*(n<5?1:2)*o.oct, o.vol, o.len);
+      o.time=now;
+    }
+    o.turn=turn; o.side=side;
+  });
+  // アラーム中は、動きが静かでも途切れないように鳴らす
+  if(alarm && now-Math.max(...voices.map(o=>o.time))>600){ beep('sine',880,0.25,0.4); voices[1].time=now; }
+}
+
 function frame(now){
   const dt=Math.min((now-last)/1000,0.05); last=now;
   const t=target(), n=Math.ceil(dt*(free>0?240:480)), h=n?dt/n:0;
   // 時計表示中は1本目だけ計算する
-  for(const s of free>0?sims:[sims[0]]){
+  for(const s of drag!==null?[]:free>0?sims:[sims[0]]){
     ({th,w}=s);
     for(let i=0;i<n;i++) free>0?rk4(h):control(h,t);
     s.th=th; s.w=w;
   }
   free=Math.max(0,free-dt);
+  schedule(t.d);
+  ring();
 
   const size=cv.clientWidth, r=devicePixelRatio||1;
   if(cv.width!==Math.round(size*r)){cv.width=cv.height=Math.round(size*r); sims.forEach(s=>s.trail=[]);}
@@ -259,7 +463,8 @@ function frame(now){
   ctx.restore();
   });
   document.getElementById('t').textContent=t.d.toLocaleTimeString('ja-JP',{hour12:false});
-  document.getElementById('b').textContent=free>0?'時計に戻す':'揺らす';
+  sound(t.d);
+  document.getElementById('b').textContent=free>0?(alarm?'アラームを止める':'時計に戻す'):'揺らす';
   requestAnimationFrame(frame);
 }
 // 見た目の選択(保存できる環境では次回も復元)
