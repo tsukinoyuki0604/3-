@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3重振り子時計</title>
+<meta name="claude:search" content="3本の連結した腕が時・分・秒の向きを示す時計。ボタンを押すと3重振り子の物理シミュレーションで自由に揺れ、その後時刻表示に戻る。">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#e8edf0;--ink:#17242d;--h:#c2413b;--m:#1f6f8b;--s:#b78103;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101c25;--ink:#e3edf2;--h:#ff7b6e;--m:#62c2df;--s:#f2bd3d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101c25;--ink:#e3edf2;--h:#ff7b6e;--m:#62c2df;--s:#f2bd3d}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;text-align:center}
+canvas{width:100%;max-width:520px;aspect-ratio:1;display:block;margin:auto}
+#t{font-size:2rem;font-variant-numeric:tabular-nums;margin:8px}
+button{font:inherit;padding:10px 24px;border:2px solid var(--ink);border-radius:8px;background:none;color:var(--ink)}
+.h{color:var(--h)}.m{color:var(--m)}.s{color:var(--s)}
+input{font:inherit;width:5.5em;padding:6px;border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3重振り子時計"></canvas>
+<div id="t"></div>
+<p><span class="h">● 時</span>　<span class="m">● 分</span>　<span class="s">● 秒</span></p>
+<p id="opt"><label>本数(1〜100) <input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
+<label>初期角度差(0〜10°) <input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label></p>
+<button id="mode">普通の時計にする</button>
+<button id="b">揺らす</button>
+<script>
+const L=[2/9,3/9,4/9], G=6, TAU=2*Math.PI;
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let th=[0,0,0], w=[0,0,0], free=0, last=performance.now(), normal=false, sims=[];
+
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+// 目標角(鉛直下向きが0)と目標角速度
+function target(){
+  const d=new Date();
+  const s=d.getSeconds()+d.getMilliseconds()/1000, m=d.getMinutes()+s/60, h=d.getHours()%12+m/60;
+  return {a:[h/12,m/60,s/60].map(f=>Math.PI-f*TAU), v:[-TAU/43200,-TAU/3600,-TAU/60], d};
+}
+
+// 自由運動: 質点3個(各質量1)の M(θ)θ'' = f を解く
+function freeAcc(q,v){
+  const A=[0,1,2].map(i=>{
+    const row=[0,0,0,0];
+    for(let j=0;j<3;j++){
+      const k=(3-Math.max(i,j))*L[i]*L[j];
+      row[j]=k*Math.cos(q[i]-q[j]);
+      row[3]-=k*Math.sin(q[i]-q[j])*v[j]*v[j];
+    }
+    row[3]-=(3-i)*G*L[i]*Math.sin(q[i]);
+    return row;
+  });
+  // ガウスの消去法(M は正定値なのでピボット交換不要)
+  for(let i=0;i<3;i++)for(let r=i+1;r<3;r++){
+    const f=A[r][i]/A[i][i];
+    for(let c=i;c<4;c++)A[r][c]-=f*A[i][c];
+  }
+  const x=[0,0,0];
+  for(let i=2;i>=0;i--){
+    let s=A[i][3];
+    for(let j=i+1;j<3;j++)s-=A[i][j]*x[j];
+    x[i]=s/A[i][i];
+  }
+  return x.map((a,i)=>a-0.03*v[i]); // 弱い減衰
+}
+
+function rk4(h){
+  const add=(a,b,k)=>a.map((x,i)=>x+b[i]*k);
+  const a1=freeAcc(th,w);
+  const v2=add(w,a1,h/2), a2=freeAcc(add(th,w,h/2),v2);
+  const v3=add(w,a2,h/2), a3=freeAcc(add(th,v2,h/2),v3);
+  const v4=add(w,a3,h),   a4=freeAcc(add(th,v3,h),v4);
+  th=th.map((x,i)=>x+h/6*(w[i]+2*v2[i]+2*v3[i]+v4[i]));
+  w=w.map((x,i)=>x+h/6*(a1[i]+2*a2[i]+2*a3[i]+a4[i]));
+}
+
+// 時計モード: 各関節を目標へ臨界減衰で制御
+function control(h,t){
+  for(let i=0;i<3;i++){
+    w[i]+=(36*wrap(t.a[i]-th[i])+12*(t.v[i]-w[i]))*h;
+    th[i]+=w[i]*h;
+  }
+}
+
+document.getElementById('b').onclick=()=>{
+  free=free>0?0:12;
+  if(!free){sims.forEach(s=>s.trail=[]); return;}
+  // 全振り子に同じ撃力を与え、k本目は時の腕の角度だけ k×差 ずらす
+  const kick=[0,1,2].map(()=>(Math.random()-0.5)*8), base=sims[0];
+  const d=readNum('eps',0,10,0.1)*Math.PI/180;
+  sims=sims.map((_,k)=>({th:base.th.map((x,i)=>i?x:x+k*d), w:base.w.map((x,i)=>x+kick[i]), trail:[]}));
+};
+
+// 入力値を範囲内に収める(空欄・不正値は既定値)
+function readNum(id,min,max,def){
+  const el=document.getElementById(id), v=el.value.trim()===''?NaN:Number(el.value);
+  const x=Number.isFinite(v)?Math.min(max,Math.max(min,v)):def;
+  el.value=x; return x;
+}
+
+function reset(){
+  const t=target(); free=0;
+  sims=Array.from({length:Math.round(readNum('count',1,100,4))},()=>({th:t.a.slice(), w:t.v.slice(), trail:[]}));
+}
+document.getElementById('count').onchange=e=>{e.target.value=Math.round(readNum('count',1,100,4)); reset();};
+
+document.getElementById('mode').onclick=e=>{
+  normal=!normal; reset();
+  document.getElementById('opt').hidden=normal;
+  e.target.textContent=normal?'振り子時計にする':'普通の時計にする';
+  document.getElementById('b').hidden=normal;
+};
+
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  const t=target(), n=Math.ceil(dt*(free>0?240:480)), h=n?dt/n:0;
+  // 時計表示中は1本目だけ計算する
+  for(const s of free>0?sims:[sims[0]]){
+    ({th,w}=s);
+    for(let i=0;i<n;i++) free>0?rk4(h):control(h,t);
+    s.th=th; s.w=w;
+  }
+  free=Math.max(0,free-dt);
+
+  const size=cv.clientWidth, r=devicePixelRatio||1;
+  if(cv.width!==Math.round(size*r)){cv.width=cv.height=Math.round(size*r); sims.forEach(s=>s.trail=[]);}
+  ctx.setTransform(r,0,0,r,0,0); ctx.clearRect(0,0,size,size);
+  const css=getComputedStyle(document.documentElement), C={};
+  for(const k of ['--ink','--h','--m','--s']) C[k]=css.getPropertyValue(k);
+  const col=k=>C[k];
+  // 時計は1つ。揺らしている間だけ全振り子を重ねて描く
+  sims.slice(0,free>0?sims.length:1).forEach(({th,trail},k)=>{
+  ctx.save();
+  const c=size/2, R=size*0.46;
+  ctx.strokeStyle=ctx.fillStyle=col('--ink');
+  const p=[[c,c]];
+  // 普通の時計: 全針を中心から描画(最長の秒針を0.9Rにし、比は2:3:4のまま)
+  const ang=normal?t.a:th, scale=R*0.9/(normal?L[2]:1);
+  const from=i=>normal?p[0]:p[i];
+  for(let i=0;i<3;i++) p.push([from(i)[0]+Math.sin(ang[i])*L[i]*scale, from(i)[1]+Math.cos(ang[i])*L[i]*scale]);
+  // 各針の根元を中心にした円グラフ型の文字盤(半径=針の長さ、時は12目盛り、分・秒は60目盛り)
+  ['--h','--m','--s'].forEach((name,i)=>{
+    if(k||(free>0&&i)) return; // 文字盤は1回だけ描く。揺らしている間は時のみ
+    const [x,y]=from(i), rad=i?L[i]*scale:R, num=i?60:12, major=i?5:3;
+    const f=(Math.PI-t.a[i])/TAU;
+    ctx.strokeStyle=col(name); ctx.lineCap='butt'; ctx.lineWidth=4;
+    ctx.globalAlpha=0.18; ctx.beginPath(); ctx.arc(x,y,rad,0,TAU); ctx.stroke();
+    ctx.globalAlpha=0.8; ctx.beginPath(); ctx.arc(x,y,rad,-Math.PI/2,-Math.PI/2+f*TAU); ctx.stroke();
+    for(let j=0;j<num;j++){
+      const a=j/num*TAU, big=j%major===0, inner=rad*(big?0.85:0.93);
+      ctx.lineWidth=big?2:1;
+      ctx.beginPath();
+      ctx.moveTo(x+Math.sin(a)*inner,y-Math.cos(a)*inner);
+      ctx.lineTo(x+Math.sin(a)*rad,y-Math.cos(a)*rad);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  });
+  if(free>0&&k<10){ // 軌跡は10本まで(描画負荷を抑える)
+    trail.push(p[3]); if(trail.length>150)trail.shift();
+    ctx.globalAlpha=0.4; ctx.strokeStyle=col('--s'); ctx.lineWidth=2;
+    ctx.beginPath(); trail.forEach(q=>ctx.lineTo(...q)); ctx.stroke(); ctx.globalAlpha=1;
+  } else trail.length=0;
+  ctx.lineCap='round';
+  ctx.globalAlpha=k?0.4:1; // 2本目以降は半透明
+  ['--h','--m','--s'].forEach((k,i)=>{
+    ctx.strokeStyle=ctx.fillStyle=col(k); ctx.lineWidth=[9,6,3][i];
+    ctx.beginPath(); ctx.moveTo(...from(i)); ctx.lineTo(...p[i+1]); ctx.stroke();
+    ctx.beginPath(); ctx.arc(...p[i+1],[9,8,7][i],0,TAU); ctx.fill();
+  });
+  ctx.restore();
+  });
+  document.getElementById('t').textContent=t.d.toLocaleTimeString('ja-JP',{hour12:false});
+  document.getElementById('b').textContent=free>0?'時計に戻す':'揺らす';
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
