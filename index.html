@@ -61,6 +61,12 @@ canvas{touch-action:none}
 #menu ul{padding-left:1.2em;margin:8px 0 0}
 #menu li{margin-bottom:6px}
 .credit{font-weight:700;margin-bottom:10px}
+#toast{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;max-width:420px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:1px solid var(--ink);background:var(--face);color:var(--ink);text-align:left;text-shadow:none;box-shadow:0 14px 36px rgba(0,0,0,.45);transform:translateY(-200%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.4,.4,1),visibility .45s}
+#toast.show{transform:none;visibility:visible}
+#toast strong{display:block;font-size:1.2rem;overflow-wrap:anywhere}
+#alarmList{list-style:none;padding:0;margin:8px 0 0}
+#alarmList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.35);overflow-wrap:anywhere}
+#alarmList button{padding:4px 12px;flex:none}
 </style>
 </head>
 <body>
@@ -73,6 +79,7 @@ canvas{touch-action:none}
 <button id="snd">音: オフ</button>
 </div>
 <p>おもりをドラッグして離すと投げられます</p>
+<div id="toast" role="alert"><div><small>⏰ <span id="toastTime"></span></small><strong id="toastName"></strong></div><button id="toastClose">止める</button></div>
 <details id="menu"><summary>☰ メニュー</summary>
 <div class="panel">
 <div class="credit">アイデア　月野ユキ</div>
@@ -91,12 +98,19 @@ canvas{touch-action:none}
 <details class="card" open><summary>設定</summary>
 <div id="opt" class="grid">
 <label><span>本数<small>1〜100</small></span><input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
-<label><span>初期角度差<small>0または1e-12〜10°</small></span><input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label>
+<label><span>初期角度差<small>0〜10°、小数12桁まで</small></span><input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label>
 <label><span>12秒で自動的に戻る</span><input id="auto" type="checkbox" style="width:1.4em;height:1.4em" checked></label>
 <span id="msg" role="alert"></span>
 </div>
 <div class="grid"><label><span>定時の方式</span><select id="when"><option value="interval">間隔（〜おき）</option><option value="at">時刻指定（アラーム）</option></select></label>
-<label><span id="everyName">定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small></span><input id="every" type="text" value="00:00:00" maxlength="8" inputmode="numeric" placeholder="00:00:00" style="width:7em"></label><span id="msg2" role="alert"></span></div>
+<label id="everyRow"><span id="everyName">定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small></span><input id="every" type="text" value="00:00:00" maxlength="8" inputmode="numeric" placeholder="00:00:00" style="width:7em"></label><span id="msg2" role="alert"></span></div>
+<div id="alarms" class="grid" hidden>
+<label><span>名前</span><input id="alarmName" type="text" maxlength="20" placeholder="例：おやつ" style="width:10em"></label>
+<label><span>時刻<small>時:分:秒</small></span><input id="alarmTime" type="text" maxlength="8" inputmode="numeric" placeholder="07:30:00" style="width:7em"></label>
+<button id="addAlarm">保存</button>
+<span id="msg3" role="status" style="display:block"></span>
+<ul id="alarmList"></ul>
+</div>
 </details>
 <script>
 const L=[2/9,3/9,4/9], G=6, TAU=2*Math.PI;
@@ -177,12 +191,15 @@ function readNum(id,min,max,def){
 }
 
 // 初期角度差: 0より大きく1e-12未満の値は受け付けず、直前の有効値に戻す
+// 指数表記(1e-12など)にせず小数で表示する
+const plain=x=>x.toFixed(12).replace(/\.?0+$/,'');
 let lastEps=0.1;
 function readEps(){
   const el=document.getElementById('eps'), v=Number(el.value), msg=document.getElementById('msg');
-  if(v>0&&v<1e-12){ el.value=lastEps; msg.textContent='1e-12未満は入力できません（0は可）'; return lastEps; }
+  if(v>0&&v<1e-12){ el.value=plain(lastEps); msg.textContent='小数12桁までです（最小 0.000000000001）'; return lastEps; }
   msg.textContent='';
-  return lastEps=readNum('eps',0,10,0.1);
+  lastEps=Number(readNum('eps',0,10,0.1).toFixed(12));
+  el.value=plain(lastEps); return lastEps;
 }
 document.getElementById('eps').onchange=readEps;
 
@@ -286,7 +303,7 @@ function beep(type,freq,vol,len){
 function sound(d){
   if(!soundOn) return;
   const theme=document.documentElement.dataset.look, sec=d.getSeconds();
-  if(sec!==lastSec && free<=0){ // 秒の音(チックとタックを交互に)
+  if(sec!==lastSec && !alarm){ // 秒の音(チックとタックを交互に)
     lastSec=sec;
     const f=sec%2?900:1200;
     if(theme==='wood') beep('triangle',f/2,0.25,0.07);
@@ -312,34 +329,63 @@ function parseEvery(text){
   return mi<60 && s<60 && total<=86400 ? total : null;
 }
 const formatEvery=t=>[t/3600,t/60%60,t%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
-// 間隔とアラーム時刻は別々に保持する
-let atSec=null, alarm=false, prevSign=0, lastRing=0;
+// アラーム一覧({name,t}、tは0時からの秒数)。このブラウザに保存する
+let alarms=[], alarm=false;
 const $=id=>document.getElementById(id);
 const isAt=()=>$('when').value==='at';
+const SOUND_HINT='音を鳴らすには「音: オフ」を押してオンにしてください';
+function store(key,value){ try{ localStorage.setItem(key,value); }catch(e){} }
+try{
+  const saved=JSON.parse(localStorage.getItem('alarms')||'[]');
+  if(Array.isArray(saved)) alarms=saved.filter(a=>a&&typeof a.name==='string'&&Number.isInteger(a.t));
+}catch(e){}
+function renderAlarms(){
+  $('alarmList').replaceChildren(...alarms.map((a,i)=>{
+    const li=document.createElement('li'), text=document.createElement('span'), del=document.createElement('button');
+    text.textContent=formatEvery(a.t)+'　'+a.name;
+    del.textContent='削除';
+    del.onclick=()=>{ alarms.splice(i,1); store('alarms',JSON.stringify(alarms)); renderAlarms(); };
+    li.append(text,del); return li;
+  }));
+}
+$('addAlarm').onclick=()=>{
+  const t=parseEvery($('alarmTime').value), name=$('alarmName').value.trim()||'アラーム';
+  if(t===null||t>=86400){ $('msg3').textContent='時刻は 07:30:00（または073000）の形式で入力してください'; return; }
+  alarms.push({name,t}); alarms.sort((a,b)=>a.t-b.t);
+  store('alarms',JSON.stringify(alarms)); renderAlarms();
+  $('alarmName').value=''; $('alarmTime').value='';
+  $('msg3').textContent=soundOn?'保存しました':'保存しました。'+SOUND_HINT;
+  lastSlot=slotKey(new Date());
+};
 $('when').onchange=()=>{
   const at=isAt();
-  $('everyName').innerHTML=at?'アラーム時刻<small>時:分:秒、空欄でオフ</small>':'定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small>';
-  $('every').value=at?(atSec===null?'':formatEvery(atSec)):formatEvery(everySec);
-  $('msg2').textContent=at&&!soundOn?'音を鳴らすには「音: オフ」を押してオンにしてください':'';
+  $('everyRow').hidden=at; $('alarms').hidden=!at; $('msg2').textContent='';
+  store('when',$('when').value);
   alarm=false; lastSlot=slotKey(new Date());
 };
 $('every').onchange=e=>{
-  const text=e.target.value.trim(), v=parseEvery(text), at=isAt();
-  let msg='';
-  if(at&&text==='') atSec=null;
-  else if(v===null||(at&&v>=86400)) msg='00:15:00 の形式（または001500）で正しい時間を入力してください';
-  else if(at) atSec=v;
-  else everySec=v;
-  e.target.value=at?(atSec===null?'':formatEvery(atSec)):formatEvery(everySec);
-  if(!msg&&at&&!soundOn) msg='音を鳴らすには「音: オフ」を押してオンにしてください';
-  $('msg2').textContent=msg;
+  const v=parseEvery(e.target.value);
+  if(v===null) $('msg2').textContent='00:15:00 の形式（または001500）で入力してください';
+  else { everySec=v; $('msg2').textContent=''; }
+  e.target.value=formatEvery(everySec);
   lastSlot=slotKey(new Date()); // 設定した秒には発動しない
+};
+// 上から降りてくる通知ボックス(閉じるまで残る)
+function showToast(names,sec){
+  $('toastName').textContent=names; $('toastTime').textContent=formatEvery(sec);
+  $('toast').className='show';
+}
+$('toastClose').onclick=()=>{
+  if(alarm){ free=0; alarm=false; }
+  $('toast').className='';
 };
 function schedule(d){
   if(free<=0) alarm=false;
   const sec=d.getHours()*3600+d.getMinutes()*60+d.getSeconds(), key=slotKey(d), at=isAt();
-  if(key===lastSlot || (at ? sec!==atSec : !everySec||sec%everySec)) return;
+  const hit=at?alarms.filter(a=>a.t===sec):[];
+  if(key===lastSlot || (at ? !hit.length : !everySec||sec%everySec)) return;
   lastSlot=key;
+  if(at) showToast(hit.map(a=>a.name).join('・'),sec);
   if(drag!==null) return;
   if(normal){ if(!at) return; $('mode').onclick({target:$('mode')}); }
   else if(!at && free>0) return;
@@ -355,7 +401,7 @@ const SCALE=[261.63,293.66,329.63,392,440];
 const voices=[{oct:0.5,type:'triangle',vol:0.22,len:0.7,gap:220},{oct:1,type:'sine',vol:0.18,len:0.45,gap:160},{oct:2,type:'sine',vol:0.12,len:0.25,gap:110}]
   .map(v=>({...v, turn:0, side:0, time:0}));
 function ring(){
-  if(!soundOn||free<=0) return;
+  if(!alarm||!soundOn||free<=0) return;
   const s=sims[0], now=performance.now();
   voices.forEach((o,i)=>{
     const turn=Math.sign(s.w[i]), side=Math.sign(Math.sin(s.th[i]));
@@ -473,6 +519,9 @@ function setLook(v){ document.documentElement.dataset.look=v; }
 try{ look.value=localStorage.getItem('look')||''; }catch(e){}
 setLook(look.value);
 look.onchange=()=>{ setLook(look.value); try{ localStorage.setItem('look',look.value); }catch(e){} };
+renderAlarms();
+try{ $('when').value=localStorage.getItem('when')==='at'?'at':'interval'; }catch(e){}
+$('when').onchange();
 reset();
 requestAnimationFrame(frame);
 </script>
