@@ -15,6 +15,34 @@ canvas{width:100%;max-width:520px;aspect-ratio:1;display:block;margin:auto}
 button{font:inherit;padding:10px 24px;border:2px solid var(--ink);border-radius:8px;background:none;color:var(--ink)}
 .h{color:var(--h)}.m{color:var(--m)}.s{color:var(--s)}
 input{font:inherit;width:5.5em;padding:6px;border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
+/* 背景と文字盤 */
+:root{--sky1:#f4f8fb;--sky2:#c9d8e6;--face:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky1:#1c3149;--sky2:#070d16;--face:#0d1824}}
+:root[data-theme="dark"]{--sky1:#1c3149;--sky2:#070d16;--face:#0d1824}
+body{min-height:100vh;background:radial-gradient(circle at 50% 25%,var(--sky1),var(--sky2) 80%) fixed,var(--sky2)}
+canvas{border-radius:50%;background:var(--face);box-shadow:0 12px 36px rgba(0,0,0,.28),0 0 0 6px rgba(127,150,175,.25);margin:8px auto 20px}
+#t{font-size:2.8rem;font-weight:700;letter-spacing:.04em}
+button{margin:4px;border-radius:999px;background:var(--face)}
+button[hidden]{display:none}
+/* 見た目の切り替え */
+select{font:inherit;padding:6px;border:1px solid var(--ink);border-radius:6px;background:var(--face);color:var(--ink)}
+:root[data-look="wood"]{color-scheme:light;--bg:#d9ad73;--face:#d9ad73;--ink:#2e1a0c;--h:#8f1d14;--m:#173f5c;--s:#5c3b00}
+:root[data-look="wood"] body{background:repeating-linear-gradient(92deg,#8a5a32 0 14px,#7a4c29 14px 17px,#96653a 17px 41px,#80522d 41px 44px);color:#fff4e2;text-shadow:0 1px 3px #000}
+:root[data-look="wood"] canvas{background:repeating-radial-gradient(ellipse at 30% 120%,#d9ad73 0 9px,#cb9a5f 10px 12px,#ddb47c 13px 21px);box-shadow:0 0 0 10px #5a3418,0 14px 36px rgba(0,0,0,.45)}
+:root[data-look="wood"] :is(button,input,select){text-shadow:none}
+:root[data-look="modern"]{color-scheme:dark;--bg:#25292e;--face:#25292e;--ink:#d8b46a;--h:#ee7f4f;--m:#c3d3e0;--s:#ffd04a}
+:root[data-look="modern"] body{background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(160deg,#4a5058,#15171a 55%,#353a40) fixed;font-family:ui-monospace,Menlo,Consolas,monospace}
+:root[data-look="modern"] canvas{background:radial-gradient(circle,#343a41,#1b1e22 75%);box-shadow:0 0 0 5px #8c6d35,0 0 0 9px #d8b46a,0 0 0 16px #4b4f55,0 16px 40px rgba(0,0,0,.6)}
+:root[data-look="modern"] #t{width:fit-content;margin:20px auto 8px;padding:2px 16px;background:#111;border:3px ridge #d8b46a}
+:root[data-look="wa"]{color-scheme:light;--bg:#f7f2e4;--face:#f7f2e4;--ink:#22201c;--h:#b7282e;--m:#1e4e79;--s:#4d6b2f}
+:root[data-look="wa"] body{--a:#1f3a63;--b:#8fa8c8;background-color:var(--a);background-image:radial-gradient(circle at 100% 150%,var(--a) 24%,var(--b) 24% 28%,var(--a) 28% 36%,var(--b) 36% 40%,transparent 40%),radial-gradient(circle at 0 150%,var(--a) 24%,var(--b) 24% 28%,var(--a) 28% 36%,var(--b) 36% 40%,transparent 40%),radial-gradient(circle at 50% 100%,var(--b) 10%,var(--a) 10% 23%,var(--b) 23% 30%,var(--a) 30% 43%,var(--b) 43% 50%,var(--a) 50% 63%,var(--b) 63% 71%,transparent 71%),radial-gradient(circle at 100% 50%,var(--a) 5%,var(--b) 5% 15%,var(--a) 15% 20%,var(--b) 20% 29%,var(--a) 29% 34%,var(--b) 34% 44%,var(--a) 44% 49%,transparent 49%),radial-gradient(circle at 0 50%,var(--a) 5%,var(--b) 5% 15%,var(--a) 15% 20%,var(--b) 20% 29%,var(--a) 29% 34%,var(--b) 34% 44%,var(--a) 44% 49%,transparent 49%);background-size:60px 30px;color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+:root[data-look="wa"] :is(#t,p){width:fit-content;margin:10px auto;padding:4px 14px;background:var(--face);border:1px solid #b8953b}
+:root[data-look="wa"] canvas{background:radial-gradient(circle,rgba(183,40,46,.2) 0 27%,transparent 27.5%),repeating-linear-gradient(17deg,transparent 0 6px,rgba(120,100,60,.07) 6px 7px),var(--face);box-shadow:0 0 0 6px #b8953b,0 0 0 16px #1a1210,0 0 0 18px #b8953b,0 16px 36px 14px rgba(0,0,0,.4);margin-top:20px;margin-bottom:28px;width:calc(100% - 36px)}
+:root:is([data-look="wood"],[data-look="wa"]) :is(button,input,select){color:var(--ink);border-color:var(--ink);background:var(--face)}
+:root[data-look="wa"]{--h:#c8321f;--m:#165e83;--s:#a87b0c}
+:root[data-look="wa"] button{background:#9e2318;color:#fff4dc;border:2px solid #c9a23f;border-radius:2px;box-shadow:0 3px 0 #4a0f0a}
+#lookbox{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;margin:0}
+body{padding-top:56px}
 </style>
 </head>
 <body>
@@ -23,6 +51,7 @@ input{font:inherit;width:5.5em;padding:6px;border:1px solid var(--ink);border-ra
 <p><span class="h">● 時</span>　<span class="m">● 分</span>　<span class="s">● 秒</span></p>
 <p id="opt"><label>本数(1〜100) <input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
 <label>初期角度差(0〜10°) <input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label></p>
+<p id="lookbox"><label>見た目 <select id="look"><option value="">標準</option><option value="wood">木目調</option><option value="modern">機械調</option><option value="wa">和風</option></select></label></p>
 <button id="mode">普通の時計にする</button>
 <button id="b">揺らす</button>
 <script>
@@ -112,6 +141,35 @@ document.getElementById('mode').onclick=e=>{
   document.getElementById('b').hidden=normal;
 };
 
+// 機械調の歯車(中心x,y、半径rad、歯数n、回転角a)
+function gear(x,y,rad,n,a){
+  ctx.beginPath();
+  for(let j=0;j<n*4;j++){
+    const q=a+j/(n*4)*TAU, d=j%4<2?rad:rad*0.87;
+    ctx.lineTo(x+Math.cos(q)*d,y+Math.sin(q)*d);
+  }
+  ctx.closePath(); ctx.stroke();
+  for(const d of [0.62,0.18]){ctx.beginPath(); ctx.arc(x,y,rad*d,0,TAU); ctx.stroke();}
+  for(let j=0;j<5;j++){
+    const q=a+j/5*TAU;
+    ctx.beginPath(); ctx.moveTo(x+Math.cos(q)*rad*0.18,y+Math.sin(q)*rad*0.18);
+    ctx.lineTo(x+Math.cos(q)*rad*0.62,y+Math.sin(q)*rad*0.62); ctx.stroke();
+  }
+}
+// 和風の桜
+function sakura(x,y,rad){
+  ctx.save(); ctx.translate(x,y);
+  for(let j=0;j<5;j++){
+    ctx.rotate(TAU/5);
+    ctx.beginPath(); ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-rad*0.7,-rad*0.5,-rad*0.5,-rad*1.1,-rad*0.15,-rad);
+    ctx.lineTo(0,-rad*0.82); ctx.lineTo(rad*0.15,-rad);
+    ctx.bezierCurveTo(rad*0.5,-rad*1.1,rad*0.7,-rad*0.5,0,0);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function frame(now){
   const dt=Math.min((now-last)/1000,0.05); last=now;
   const t=target(), n=Math.ceil(dt*(free>0?240:480)), h=n?dt/n:0;
@@ -127,28 +185,48 @@ function frame(now){
   if(cv.width!==Math.round(size*r)){cv.width=cv.height=Math.round(size*r); sims.forEach(s=>s.trail=[]);}
   ctx.setTransform(r,0,0,r,0,0); ctx.clearRect(0,0,size,size);
   const css=getComputedStyle(document.documentElement), C={};
-  for(const k of ['--ink','--h','--m','--s']) C[k]=css.getPropertyValue(k);
+  for(const k of ['--bg','--ink','--h','--m','--s']) C[k]=css.getPropertyValue(k);
   const col=k=>C[k];
   // 時計は1つ。揺らしている間だけ全振り子を重ねて描く
   sims.slice(0,free>0?sims.length:1).forEach(({th,trail},k)=>{
   ctx.save();
   const c=size/2, R=size*0.46;
+  if(!k){ // 盤面の縁に影を入れてくぼみを表現
+    const g=ctx.createRadialGradient(c,c,size*0.4,c,c,size*0.5);
+    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.35)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(c,c,size*0.5,0,TAU); ctx.fill();
+  }
+  const theme=document.documentElement.dataset.look;
+  if(!k&&theme==='modern'){
+    const q=Date.now()/4000;
+    ctx.save(); ctx.strokeStyle=col('--ink'); ctx.globalAlpha=0.35; ctx.lineWidth=2;
+    gear(size*0.36,size*0.62,size*0.17,20,q);
+    gear(size*0.62,size*0.67,size*0.11,13,-q*20/13);
+    gear(size*0.63,size*0.34,size*0.14,16,q*0.7);
+    ctx.restore();
+  }
+  if(!k&&theme==='wa'){
+    ctx.save(); ctx.fillStyle='#e4798c'; ctx.globalAlpha=0.6;
+    [[0.22,0.3,0.075],[0.3,0.19,0.042],[0.76,0.72,0.085],[0.65,0.83,0.048],[0.82,0.58,0.03]]
+      .forEach(([x,y,s])=>sakura(size*x,size*y,size*s));
+    ctx.restore();
+  }
   ctx.strokeStyle=ctx.fillStyle=col('--ink');
   const p=[[c,c]];
   // 普通の時計: 全針を中心から描画(最長の秒針を0.9Rにし、比は2:3:4のまま)
-  const ang=normal?t.a:th, scale=R*0.9/(normal?L[2]:1);
+  const ang=normal?t.a:th, scale=R*0.8/(normal?L[2]:1);
   const from=i=>normal?p[0]:p[i];
   for(let i=0;i<3;i++) p.push([from(i)[0]+Math.sin(ang[i])*L[i]*scale, from(i)[1]+Math.cos(ang[i])*L[i]*scale]);
   // 各針の根元を中心にした円グラフ型の文字盤(半径=針の長さ、時は12目盛り、分・秒は60目盛り)
   ['--h','--m','--s'].forEach((name,i)=>{
     if(k||(free>0&&i)) return; // 文字盤は1回だけ描く。揺らしている間は時のみ
-    const [x,y]=from(i), rad=i?L[i]*scale:R, num=i?60:12, major=i?5:3;
+    const [x,y]=from(i), rad=i?L[i]*scale+size*0.035:R, num=i?60:12, major=i?5:3;
     const f=(Math.PI-t.a[i])/TAU;
     ctx.strokeStyle=col(name); ctx.lineCap='butt'; ctx.lineWidth=4;
     ctx.globalAlpha=0.18; ctx.beginPath(); ctx.arc(x,y,rad,0,TAU); ctx.stroke();
     ctx.globalAlpha=0.8; ctx.beginPath(); ctx.arc(x,y,rad,-Math.PI/2,-Math.PI/2+f*TAU); ctx.stroke();
     for(let j=0;j<num;j++){
-      const a=j/num*TAU, big=j%major===0, inner=rad*(big?0.85:0.93);
+      const a=j/num*TAU, big=j%major===0, inner=rad-(big?7:4);
       ctx.lineWidth=big?2:1;
       ctx.beginPath();
       ctx.moveTo(x+Math.sin(a)*inner,y-Math.cos(a)*inner);
@@ -162,12 +240,21 @@ function frame(now){
     ctx.globalAlpha=0.4; ctx.strokeStyle=col('--s'); ctx.lineWidth=2;
     ctx.beginPath(); trail.forEach(q=>ctx.lineTo(...q)); ctx.stroke(); ctx.globalAlpha=1;
   } else trail.length=0;
-  ctx.lineCap='round';
+  ctx.lineCap='butt'; // 針先がグラフに重ならないように丸めない
   ctx.globalAlpha=k?0.4:1; // 2本目以降は半透明
+  if(!k){ // 針の影(1本目のみ。オフセットは実ピクセル指定)
+    ctx.shadowColor='rgba(0,0,0,0.45)'; ctx.shadowBlur=5*r; ctx.shadowOffsetX=3*r; ctx.shadowOffsetY=5*r;
+  }
   ['--h','--m','--s'].forEach((k,i)=>{
     ctx.strokeStyle=ctx.fillStyle=col(k); ctx.lineWidth=[9,6,3][i];
     ctx.beginPath(); ctx.moveTo(...from(i)); ctx.lineTo(...p[i+1]); ctx.stroke();
-    ctx.beginPath(); ctx.arc(...p[i+1],[9,8,7][i],0,TAU); ctx.fill();
+    if(ctx.globalAlpha===1){ // 針の光沢
+      ctx.save(); ctx.shadowColor='transparent'; ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth/=3;
+      ctx.translate(-0.7,-0.7); ctx.stroke(); ctx.restore();
+    }
+    // 針先の目印(背景色で縁取り。目盛りに届かない大きさ)
+    ctx.beginPath(); ctx.arc(...p[i+1],[4.5,4,3.5][i],0,TAU); ctx.fill();
+    ctx.strokeStyle=col('--bg'); ctx.lineWidth=1.5; ctx.stroke();
   });
   ctx.restore();
   });
@@ -175,6 +262,12 @@ function frame(now){
   document.getElementById('b').textContent=free>0?'時計に戻す':'揺らす';
   requestAnimationFrame(frame);
 }
+// 見た目の選択(保存できる環境では次回も復元)
+const look=document.getElementById('look');
+function setLook(v){ document.documentElement.dataset.look=v; }
+try{ look.value=localStorage.getItem('look')||''; }catch(e){}
+setLook(look.value);
+look.onchange=()=>{ setLook(look.value); try{ localStorage.setItem('look',look.value); }catch(e){} };
 reset();
 requestAnimationFrame(frame);
 </script>
