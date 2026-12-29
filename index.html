@@ -67,6 +67,10 @@ canvas{touch-action:none}
 #alarmList{list-style:none;padding:0;margin:8px 0 0}
 #alarmList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.35);overflow-wrap:anywhere}
 #alarmList button{padding:4px 12px;flex:none}
+#tabs{margin:0 0 8px}
+#tabs button[aria-pressed="true"]{outline:3px solid var(--m);font-weight:700}
+.tab[hidden]{display:none}
+#timerLeft{display:block;font-size:1.8rem;text-align:center}
 </style>
 </head>
 <body>
@@ -95,23 +99,33 @@ canvas{touch-action:none}
 </div>
 </details>
 <p id="lookbox"><label>見た目 <select id="look"><option value="">標準</option><option value="wood">木目調</option><option value="modern">機械調</option><option value="wa">和風</option></select></label></p>
-<details class="card" open><summary>設定</summary>
+<div class="card">
+<div class="bar" id="tabs"><button>揺れ設定</button><button>アラーム</button><button>タイマー</button></div>
+<div class="tab" data-tab="0">
 <div id="opt" class="grid">
 <label><span>本数<small>1〜100</small></span><input id="count" type="number" min="1" max="100" step="1" value="4" inputmode="numeric"></label>
 <label><span>初期角度差<small>0〜10°、小数12桁まで</small></span><input id="eps" type="number" min="0" max="10" step="any" value="0.1" inputmode="decimal"></label>
 <label><span>12秒で自動的に戻る</span><input id="auto" type="checkbox" style="width:1.4em;height:1.4em" checked></label>
 <span id="msg" role="alert"></span>
 </div>
-<div class="grid"><label><span>定時の方式</span><select id="when"><option value="interval">間隔（〜おき）</option><option value="at">時刻指定（アラーム）</option></select></label>
+</div>
+<div class="tab" data-tab="0"><div class="grid">
 <label id="everyRow"><span id="everyName">定時に揺らす間隔<small>時:分:秒、00:00:00でオフ</small></span><input id="every" type="text" value="00:00:00" maxlength="8" inputmode="numeric" placeholder="00:00:00" style="width:7em"></label><span id="msg2" role="alert"></span></div>
-<div id="alarms" class="grid" hidden>
+</div>
+<div class="tab" data-tab="1"><div id="alarms" class="grid">
 <label><span>名前</span><input id="alarmName" type="text" maxlength="20" placeholder="例：おやつ" style="width:10em"></label>
 <label><span>時刻<small>時:分:秒</small></span><input id="alarmTime" type="text" maxlength="8" inputmode="numeric" placeholder="07:30:00" style="width:7em"></label>
 <button id="addAlarm">保存</button>
 <span id="msg3" role="status" style="display:block"></span>
 <ul id="alarmList"></ul>
+</div></div>
+<div class="tab grid" data-tab="2">
+<label><span>何時間後<small>時:分:秒、最大24:00:00</small></span><input id="timerTime" type="text" value="00:03:00" maxlength="8" inputmode="numeric" placeholder="00:03:00" style="width:7em"></label>
+<span id="timerMsg" role="alert"></span>
+<div class="bar"><button id="timerStart">開始</button><button id="timerStop">取消</button></div>
+<strong id="timerLeft" role="status"></strong>
 </div>
-</details>
+</div>
 <script>
 const L=[2/9,3/9,4/9], G=6, TAU=2*Math.PI;
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
@@ -332,7 +346,7 @@ const formatEvery=t=>[t/3600,t/60%60,t%60].map(x=>String(Math.floor(x)).padStart
 // アラーム一覧({name,t}、tは0時からの秒数)。このブラウザに保存する
 let alarms=[], alarm=false;
 const $=id=>document.getElementById(id);
-const isAt=()=>$('when').value==='at';
+const isAt=()=>false;
 const SOUND_HINT='音を鳴らすには「音: オフ」を押してオンにしてください';
 function store(key,value){ try{ localStorage.setItem(key,value); }catch(e){} }
 try{
@@ -356,12 +370,6 @@ $('addAlarm').onclick=()=>{
   $('alarmName').value=''; $('alarmTime').value='';
   $('msg3').textContent=soundOn?'保存しました':'保存しました。'+SOUND_HINT;
   lastSlot=slotKey(new Date());
-};
-$('when').onchange=()=>{
-  const at=isAt();
-  $('everyRow').hidden=at; $('alarms').hidden=!at; $('msg2').textContent='';
-  store('when',$('when').value);
-  alarm=false; lastSlot=slotKey(new Date());
 };
 $('every').onchange=e=>{
   const v=parseEvery(e.target.value);
@@ -520,10 +528,58 @@ try{ look.value=localStorage.getItem('look')||''; }catch(e){}
 setLook(look.value);
 look.onchange=()=>{ setLook(look.value); try{ localStorage.setItem('look',look.value); }catch(e){} };
 renderAlarms();
-try{ $('when').value=localStorage.getItem('when')==='at'?'at':'interval'; }catch(e){}
-$('when').onchange();
 reset();
 requestAnimationFrame(frame);
+</script>
+<script>
+// ---- タブ ----
+const tabs=[...document.querySelectorAll('#tabs button')];
+function openTab(n){
+  document.querySelectorAll('.tab').forEach(el=>el.hidden=+el.dataset.tab!==n);
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+}
+tabs.forEach((b,i)=>b.onclick=()=>openTab(i));
+openTab(0);
+// ---- アラーム・タイマー: 描画が止まる裏のタブでも確認できるよう setInterval を使う ----
+let timerEnd=0, checked=Date.now();
+try{ timerEnd=+localStorage.getItem('timerEnd')||0; }catch(e){}
+function fire(name){
+  const d=new Date();
+  showToast(name, d.getHours()*3600+d.getMinutes()*60+d.getSeconds());
+  if(normal) $('mode').onclick({target:$('mode')});
+  const base=sims[0], diff=readEps()*Math.PI/180, kick=[0,1,2].map(()=>(Math.random()-0.5)*8);
+  sims=sims.map((_,k)=>({th:base.th.map((x,i)=>i?x:x+k*diff), w:base.w.map((x,i)=>x+kick[i]), trail:[]}));
+  free=shakeTime(); alarm=true;
+  if(document.hidden && window.Notification && Notification.permission==='granted'){
+    try{ new Notification(name); }catch(e){}
+  }
+}
+function check(){
+  const now=Date.now(), midnight=new Date().setHours(0,0,0,0);
+  const due=alarms.filter(a=>{const at=midnight+a.t*1000; return at>checked && at<=now;}).map(a=>a.name);
+  checked=now;
+  if(timerEnd && now>=timerEnd){ due.push('タイマー終了'); setTimer(0); }
+  if(due.length) fire(due.join('・'));
+  const left=timerEnd?Math.ceil((timerEnd-now)/1000):0;
+  $('timerLeft').textContent=left?'残り '+formatEvery(left):'';
+  if(alarm && document.hidden && soundOn){ beep('sine',880,0.25,0.3); }
+}
+function setTimer(end){
+  timerEnd=end;
+  try{ localStorage.setItem('timerEnd',end); }catch(e){}
+}
+function askNotice(){
+  try{ if(window.Notification && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+}
+$('timerStart').onclick=()=>{
+  const sec=parseEvery($('timerTime').value); // HH:MM:SS または6桁の数字
+  if(!sec){ $('timerMsg').textContent='00:00:01〜24:00:00を入力してください（6桁の数字も可）'; return; }
+  $('timerMsg').textContent=''; $('timerTime').value=formatEvery(sec);
+  setTimer(Date.now()+sec*1000); askNotice(); check();
+};
+$('timerStop').onclick=()=>{ setTimer(0); check(); };
+$('addAlarm').addEventListener('click',askNotice);
+setInterval(check,500);
 </script>
 </body>
 </html>
